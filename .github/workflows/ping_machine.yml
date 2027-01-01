@@ -1,0 +1,65 @@
+name: Ping Machine
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 11:00 a.m. Pacific daily (covers PDT = UTC-7 and PST = UTC-8)
+    - cron: '0 18 * * *'
+    - cron: '0 19 * * *'
+    # 1:30 p.m. Pacific Mon-Fri close (covers PDT = UTC-7 and PST = UTC-8)
+    - cron: '30 20 * * 1-5'
+    - cron: '30 21 * * 1-5'
+
+permissions:
+  contents: write
+
+jobs:
+  run-ping-machine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Ping Machine
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          REVIEWER_API_KEY: ${{ secrets.REVIEWER_API_KEY }}
+          REVIEWER_API_URL: ${{ secrets.REVIEWER_API_URL }}
+          REVIEWER_MODEL: ${{ secrets.REVIEWER_MODEL }}
+        run: python run_ping_machine.py
+
+      - name: Commit dated reports
+        run: |
+          if [ -d reports ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add reports/
+            if git diff --cached --quiet; then
+              echo "No new report changes to commit."
+            else
+              git commit -m "chore: update ping machine reports"
+              git push
+            fi
+          else
+            echo "No reports/ directory created (likely off-hour DST trigger)."
+          fi
+
+      - name: Upload reports artifact backup
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ping-machine-reports-${{ github.run_id }}
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 30
