@@ -18,7 +18,7 @@ from google.genai import types
 
 PACIFIC = ZoneInfo("America/Los_Angeles")
 # Verify the live model name in Google AI Studio if this default changes.
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 MAX_OUTPUT_TOKENS = 2048
 REQUEST_TIMEOUT_SEC = 25
 MAX_CHARS_PER_SOURCE = 8000
